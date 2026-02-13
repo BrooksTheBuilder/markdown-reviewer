@@ -1,0 +1,1659 @@
+<!DOCTYPE html>
+<html lang="en">
+<head>
+<meta charset="UTF-8">
+<meta name="viewport" content="width=device-width, initial-scale=1.0">
+<title>Markdown Reviewer</title>
+
+<!-- Google Fonts -->
+<link rel="preconnect" href="https://fonts.googleapis.com">
+<link rel="preconnect" href="https://fonts.gstatic.com" crossorigin>
+<link href="https://fonts.googleapis.com/css2?family=Inter:wght@400;500;600;700&family=JetBrains+Mono:wght@400;500&display=swap" rel="stylesheet">
+
+<!-- marked.js -->
+<script src="https://cdn.jsdelivr.net/npm/marked@12.0.2/marked.min.js"></script>
+
+<!-- highlight.js -->
+<link rel="stylesheet" href="https://cdn.jsdelivr.net/gh/highlightjs/cdn-release@11.9.0/build/styles/github.min.css" id="hljs-light">
+<link rel="stylesheet" href="https://cdn.jsdelivr.net/gh/highlightjs/cdn-release@11.9.0/build/styles/github-dark.min.css" id="hljs-dark" disabled>
+<script src="https://cdn.jsdelivr.net/gh/highlightjs/cdn-release@11.9.0/build/highlight.min.js"></script>
+
+<style>
+/* ===== CSS Variables ===== */
+:root {
+  --bg-primary: #ffffff;
+  --bg-secondary: #f8f9fa;
+  --bg-tertiary: #f0f1f3;
+  --bg-code: #f6f8fa;
+  --bg-code-block: #f6f8fa;
+  --bg-hover: rgba(59, 130, 246, 0.04);
+  --bg-modal: #ffffff;
+  --bg-overlay: rgba(0, 0, 0, 0.5);
+  --bg-drop-zone: rgba(59, 130, 246, 0.05);
+  --bg-table-header: #f6f8fa;
+  --bg-table-alt: #f8f9fa;
+  --bg-annotation-card: #ffffff;
+  --bg-badge: #3b82f6;
+
+  --text-primary: #1a1a2e;
+  --text-secondary: #4a5568;
+  --text-tertiary: #718096;
+  --text-muted: #a0aec0;
+  --text-link: #3b82f6;
+
+  --border-primary: #e2e8f0;
+  --border-secondary: #edf2f7;
+  --border-accent: #3b82f6;
+  --border-blockquote: #e2e8f0;
+
+  --accent: #3b82f6;
+  --accent-light: rgba(59, 130, 246, 0.1);
+  --accent-hover: #2563eb;
+  --danger: #ef4444;
+  --success: #10b981;
+
+  --shadow-sm: 0 1px 2px rgba(0, 0, 0, 0.05);
+  --shadow-md: 0 4px 6px rgba(0, 0, 0, 0.07);
+  --shadow-lg: 0 10px 25px rgba(0, 0, 0, 0.1);
+
+  --radius-sm: 4px;
+  --radius-md: 8px;
+  --radius-lg: 12px;
+
+  --font-sans: 'Inter', -apple-system, BlinkMacSystemFont, sans-serif;
+  --font-mono: 'JetBrains Mono', 'Fira Code', monospace;
+}
+
+[data-theme="dark"] {
+  --bg-primary: #0d1117;
+  --bg-secondary: #161b22;
+  --bg-tertiary: #21262d;
+  --bg-code: #1c2129;
+  --bg-code-block: #161b22;
+  --bg-hover: rgba(59, 130, 246, 0.08);
+  --bg-modal: #161b22;
+  --bg-overlay: rgba(0, 0, 0, 0.7);
+  --bg-drop-zone: rgba(59, 130, 246, 0.08);
+  --bg-table-header: #21262d;
+  --bg-table-alt: #161b22;
+  --bg-annotation-card: #161b22;
+  --bg-badge: #3b82f6;
+
+  --text-primary: #e6edf3;
+  --text-secondary: #b1bac4;
+  --text-tertiary: #8b949e;
+  --text-muted: #6e7681;
+  --text-link: #58a6ff;
+
+  --border-primary: #30363d;
+  --border-secondary: #21262d;
+  --border-blockquote: #30363d;
+
+  --accent: #58a6ff;
+  --accent-light: rgba(88, 166, 255, 0.1);
+  --accent-hover: #79b8ff;
+
+  --shadow-sm: 0 1px 2px rgba(0, 0, 0, 0.3);
+  --shadow-md: 0 4px 6px rgba(0, 0, 0, 0.4);
+  --shadow-lg: 0 10px 25px rgba(0, 0, 0, 0.5);
+}
+
+/* ===== Reset & Base ===== */
+*, *::before, *::after { box-sizing: border-box; margin: 0; padding: 0; }
+
+html {
+  font-size: 16px;
+  scroll-behavior: smooth;
+}
+
+body {
+  font-family: var(--font-sans);
+  background: var(--bg-primary);
+  color: var(--text-primary);
+  line-height: 1.7;
+  overflow: hidden;
+  height: 100vh;
+}
+
+/* ===== Progress Bar ===== */
+#progress-bar {
+  position: fixed;
+  top: 0;
+  left: 0;
+  height: 3px;
+  background: var(--accent);
+  z-index: 1000;
+  transition: width 0.1s linear;
+  width: 0%;
+}
+
+/* ===== Header ===== */
+header {
+  display: flex;
+  align-items: center;
+  justify-content: space-between;
+  padding: 8px 20px;
+  border-bottom: 1px solid var(--border-primary);
+  background: var(--bg-secondary);
+  height: 48px;
+  flex-shrink: 0;
+}
+
+header h1 {
+  font-size: 15px;
+  font-weight: 600;
+  color: var(--text-primary);
+  display: flex;
+  align-items: center;
+  gap: 8px;
+}
+
+header h1 .logo {
+  width: 20px;
+  height: 20px;
+  background: var(--accent);
+  border-radius: var(--radius-sm);
+  display: flex;
+  align-items: center;
+  justify-content: center;
+  color: white;
+  font-size: 11px;
+  font-weight: 700;
+}
+
+.header-actions {
+  display: flex;
+  align-items: center;
+  gap: 8px;
+}
+
+.header-btn {
+  padding: 5px 12px;
+  border: 1px solid var(--border-primary);
+  border-radius: var(--radius-sm);
+  background: var(--bg-primary);
+  color: var(--text-secondary);
+  font-size: 13px;
+  font-family: var(--font-sans);
+  cursor: pointer;
+  display: flex;
+  align-items: center;
+  gap: 5px;
+  transition: all 0.15s;
+}
+
+.header-btn:hover {
+  border-color: var(--accent);
+  color: var(--accent);
+}
+
+.header-btn.primary {
+  background: var(--accent);
+  color: white;
+  border-color: var(--accent);
+}
+
+.header-btn.primary:hover {
+  background: var(--accent-hover);
+}
+
+.annotation-count {
+  background: var(--bg-badge);
+  color: white;
+  font-size: 11px;
+  padding: 1px 6px;
+  border-radius: 10px;
+  min-width: 18px;
+  text-align: center;
+}
+
+/* ===== Layout (3-column) ===== */
+.app-layout {
+  display: flex;
+  height: calc(100vh - 48px);
+}
+
+/* ===== Left Nav Pane (ToC) ===== */
+.nav-pane {
+  width: 220px;
+  border-right: 1px solid var(--border-primary);
+  background: var(--bg-secondary);
+  display: flex;
+  flex-direction: column;
+  overflow: hidden;
+  flex-shrink: 0;
+}
+
+/* ===== Center Pane (Content) ===== */
+.content-pane {
+  flex: 1;
+  overflow-y: auto;
+  padding: 32px 40px 120px;
+  position: relative;
+}
+
+.content-inner {
+  max-width: 720px;
+  margin: 0 auto;
+}
+
+/* ===== Right Pane (Sidebar) ===== */
+.sidebar-pane {
+  width: 340px;
+  border-left: 1px solid var(--border-primary);
+  background: var(--bg-secondary);
+  display: flex;
+  flex-direction: column;
+  overflow: hidden;
+  flex-shrink: 0;
+}
+
+/* ===== ToC (in nav pane) ===== */
+.toc-container {
+  display: flex;
+  flex-direction: column;
+  overflow: hidden;
+  flex: 1;
+}
+
+.toc-header {
+  display: flex;
+  align-items: center;
+  justify-content: space-between;
+  padding: 12px 16px;
+  cursor: pointer;
+  user-select: none;
+  flex-shrink: 0;
+  border-bottom: 1px solid var(--border-secondary);
+}
+
+.toc-header h3 {
+  font-size: 12px;
+  font-weight: 600;
+  text-transform: uppercase;
+  letter-spacing: 0.05em;
+  color: var(--text-tertiary);
+}
+
+.toc-toggle {
+  font-size: 12px;
+  color: var(--text-muted);
+  transition: transform 0.2s;
+}
+
+.toc-container.collapsed .toc-toggle {
+  transform: rotate(-90deg);
+}
+
+.toc-list {
+  list-style: none;
+  padding: 8px 12px;
+  overflow-y: auto;
+  flex: 1;
+}
+
+.toc-container.collapsed .toc-list {
+  display: none;
+}
+
+.toc-list li {
+  line-height: 1.4;
+}
+
+.toc-list a {
+  display: block;
+  padding: 3px 4px 3px calc(var(--indent) * 12px + 4px);
+  font-size: 12px;
+  color: var(--text-tertiary);
+  text-decoration: none;
+  border-radius: var(--radius-sm);
+  transition: color 0.15s, background 0.15s;
+  white-space: nowrap;
+  overflow: hidden;
+  text-overflow: ellipsis;
+}
+
+.toc-list a:hover {
+  color: var(--text-primary);
+  background: var(--bg-hover);
+}
+
+.toc-list a.active {
+  color: var(--accent);
+  font-weight: 500;
+  background: var(--accent-light);
+}
+
+/* ===== Annotations Panel ===== */
+.annotations-panel {
+  flex: 1;
+  overflow-y: auto;
+  padding: 16px;
+}
+
+.annotations-panel h3 {
+  font-size: 12px;
+  font-weight: 600;
+  text-transform: uppercase;
+  letter-spacing: 0.05em;
+  color: var(--text-tertiary);
+  margin-bottom: 12px;
+}
+
+.annotation-item {
+  background: var(--bg-annotation-card);
+  border: 1px solid var(--border-primary);
+  border-radius: var(--radius-md);
+  padding: 12px;
+  margin-bottom: 10px;
+  cursor: pointer;
+  transition: border-color 0.15s;
+}
+
+.annotation-item:hover {
+  border-color: var(--accent);
+}
+
+.annotation-item .section-ref {
+  font-size: 11px;
+  font-weight: 600;
+  color: var(--accent);
+  margin-bottom: 2px;
+  display: flex;
+  align-items: center;
+  gap: 6px;
+}
+
+.annotation-item .section-ref .delete-btn {
+  margin-left: auto;
+  color: var(--text-muted);
+  cursor: pointer;
+  font-size: 14px;
+  line-height: 1;
+  padding: 2px;
+}
+
+.annotation-item .section-ref .delete-btn:hover {
+  color: var(--danger);
+}
+
+.annotation-item .block-preview {
+  font-size: 11px;
+  color: var(--text-muted);
+  font-style: italic;
+  margin-bottom: 4px;
+  white-space: nowrap;
+  overflow: hidden;
+  text-overflow: ellipsis;
+  line-height: 1.4;
+}
+
+.annotation-item .comment-text {
+  font-size: 13px;
+  color: var(--text-secondary);
+  line-height: 1.5;
+}
+
+.no-annotations {
+  text-align: center;
+  color: var(--text-muted);
+  font-size: 13px;
+  padding: 20px 0;
+}
+
+/* ===== Combined Reply (collapsible) ===== */
+.combined-reply-section {
+  border-top: 1px solid var(--border-primary);
+  flex-shrink: 0;
+}
+
+.reply-header {
+  display: flex;
+  align-items: center;
+  justify-content: space-between;
+  padding: 12px 16px;
+  cursor: pointer;
+  user-select: none;
+}
+
+.reply-header h3 {
+  font-size: 12px;
+  font-weight: 600;
+  text-transform: uppercase;
+  letter-spacing: 0.05em;
+  color: var(--text-tertiary);
+  display: flex;
+  align-items: center;
+  gap: 8px;
+}
+
+.reply-toggle {
+  font-size: 12px;
+  color: var(--text-muted);
+  transition: transform 0.2s;
+}
+
+.combined-reply-section.collapsed .reply-toggle {
+  transform: rotate(-90deg);
+}
+
+.reply-content {
+  padding: 0 16px 12px;
+}
+
+.combined-reply-section.collapsed .reply-content {
+  display: none;
+}
+
+.combined-reply-text {
+  background: var(--bg-primary);
+  border: 1px solid var(--border-primary);
+  border-radius: var(--radius-md);
+  padding: 10px;
+  font-size: 13px;
+  color: var(--text-secondary);
+  max-height: 150px;
+  overflow-y: auto;
+  line-height: 1.5;
+  white-space: pre-wrap;
+  margin-bottom: 8px;
+}
+
+.reply-actions {
+  display: flex;
+  gap: 8px;
+}
+
+.reply-actions button {
+  flex: 1;
+}
+
+/* ===== Blocks (paragraph-level annotatable units) ===== */
+.block {
+  position: relative;
+  padding: 4px 0 4px 16px;
+  margin-bottom: 2px;
+  border-left: 3px solid transparent;
+  cursor: pointer;
+  transition: border-color 0.15s;
+  border-radius: 0 var(--radius-sm) var(--radius-sm) 0;
+}
+
+.block > *:last-child {
+  margin-bottom: 0;
+}
+
+.block:hover {
+  border-left-color: var(--border-primary);
+}
+
+.block.has-annotation {
+  border-left-color: transparent;
+}
+
+.block.has-annotation::before {
+  content: '';
+  position: absolute;
+  left: -3px;
+  top: 12px;
+  width: 8px;
+  height: 8px;
+  background: var(--accent);
+  border-radius: 50%;
+}
+
+.block.active {
+  border-left-color: var(--accent);
+  background: var(--bg-hover);
+}
+
+/* ===== Annotation Card (inline) ===== */
+.annotation-card {
+  background: var(--bg-annotation-card);
+  border: 1px solid var(--accent);
+  border-radius: var(--radius-md);
+  padding: 12px;
+  margin-top: 8px;
+  box-shadow: var(--shadow-md);
+}
+
+.annotation-card textarea {
+  width: 100%;
+  min-height: 60px;
+  border: 1px solid var(--border-primary);
+  border-radius: var(--radius-sm);
+  padding: 8px;
+  font-family: var(--font-sans);
+  font-size: 13px;
+  color: var(--text-primary);
+  background: var(--bg-primary);
+  resize: vertical;
+  outline: none;
+}
+
+.annotation-card textarea:focus {
+  border-color: var(--accent);
+}
+
+.annotation-card .card-actions {
+  display: flex;
+  justify-content: flex-end;
+  gap: 8px;
+  margin-top: 8px;
+}
+
+.annotation-card .card-hint {
+  font-size: 11px;
+  color: var(--text-muted);
+  margin-top: 6px;
+}
+
+/* ===== Markdown Rendered Content ===== */
+.block h1, .block h2, .block h3, .block h4, .block h5, .block h6 {
+  color: var(--text-primary);
+  line-height: 1.3;
+  margin-top: 0;
+}
+
+.block h1 { font-size: 32px; font-weight: 700; margin-bottom: 8px; padding-bottom: 8px; border-bottom: 1px solid var(--border-secondary); }
+.block h2 { font-size: 24px; font-weight: 600; margin-bottom: 4px; padding-bottom: 6px; border-bottom: 1px solid var(--border-secondary); }
+.block h3 { font-size: 20px; font-weight: 600; margin-bottom: 4px; }
+.block h4 { font-size: 16px; font-weight: 600; margin-bottom: 4px; }
+.block h5 { font-size: 14px; font-weight: 600; margin-bottom: 4px; }
+.block h6 { font-size: 13px; font-weight: 600; margin-bottom: 4px; color: var(--text-secondary); }
+
+.block p {
+  margin-bottom: 16px;
+  color: var(--text-primary);
+}
+
+.block a {
+  color: var(--text-link);
+  text-decoration: none;
+}
+.block a:hover {
+  text-decoration: underline;
+}
+
+.block strong { font-weight: 600; }
+.block em { font-style: italic; }
+
+/* Inline code */
+.block code {
+  font-family: var(--font-mono);
+  font-size: 0.875em;
+  background: var(--bg-code);
+  padding: 2px 6px;
+  border-radius: 4px;
+  color: var(--text-primary);
+}
+
+/* Code blocks */
+.block pre {
+  background: var(--bg-code-block);
+  border: 1px solid var(--border-primary);
+  border-radius: var(--radius-md);
+  padding: 16px;
+  overflow-x: auto;
+  margin-bottom: 16px;
+  line-height: 1.5;
+}
+
+.block pre code {
+  background: none;
+  padding: 0;
+  border-radius: 0;
+  font-size: 13px;
+}
+
+/* Lists */
+.block ul, .block ol {
+  padding-left: 24px;
+  margin-bottom: 16px;
+}
+
+.block li {
+  margin-bottom: 6px;
+}
+
+.block li > ul, .block li > ol {
+  margin-top: 6px;
+  margin-bottom: 0;
+}
+
+/* Task lists */
+.block ul.contains-task-list {
+  list-style: none;
+  padding-left: 0;
+}
+
+.block li.task-list-item {
+  display: flex;
+  align-items: flex-start;
+  gap: 8px;
+}
+
+/* Tables */
+.block table {
+  width: 100%;
+  border-collapse: collapse;
+  margin-bottom: 16px;
+  font-size: 14px;
+}
+
+.block thead th {
+  background: var(--bg-table-header);
+  font-weight: 600;
+  text-align: left;
+  padding: 10px 12px;
+  border: 1px solid var(--border-primary);
+}
+
+.block tbody td {
+  padding: 8px 12px;
+  border: 1px solid var(--border-primary);
+}
+
+.block tbody tr:nth-child(even) {
+  background: var(--bg-table-alt);
+}
+
+/* Blockquotes */
+.block blockquote {
+  border-left: 4px solid var(--border-blockquote);
+  padding: 8px 16px;
+  margin: 0 0 16px 0;
+  color: var(--text-secondary);
+  font-style: italic;
+  background: var(--bg-secondary);
+  border-radius: 0 var(--radius-sm) var(--radius-sm) 0;
+}
+
+.block blockquote p:last-child {
+  margin-bottom: 0;
+}
+
+/* Horizontal rules */
+.content-inner > hr {
+  border: none;
+  border-top: 1px solid var(--border-primary);
+  margin: 24px 16px;
+}
+
+/* Images */
+.block img {
+  max-width: 100%;
+  border-radius: var(--radius-md);
+}
+
+/* Definition lists in some markdown flavors */
+.block dl {
+  margin-bottom: 16px;
+}
+.block dt { font-weight: 600; }
+.block dd { margin-left: 16px; margin-bottom: 8px; }
+
+/* ===== Modal ===== */
+.modal-overlay {
+  position: fixed;
+  inset: 0;
+  background: var(--bg-overlay);
+  display: flex;
+  align-items: center;
+  justify-content: center;
+  z-index: 500;
+}
+
+.modal-overlay.hidden { display: none; }
+
+.modal {
+  background: var(--bg-modal);
+  border-radius: var(--radius-lg);
+  box-shadow: var(--shadow-lg);
+  width: 600px;
+  max-width: 90vw;
+  max-height: 80vh;
+  display: flex;
+  flex-direction: column;
+  overflow: hidden;
+}
+
+.modal-header {
+  padding: 16px 20px;
+  border-bottom: 1px solid var(--border-primary);
+  display: flex;
+  align-items: center;
+  justify-content: space-between;
+}
+
+.modal-header h2 {
+  font-size: 16px;
+  font-weight: 600;
+}
+
+.modal-body {
+  padding: 20px;
+  overflow-y: auto;
+  flex: 1;
+}
+
+/* Drop zone */
+.drop-zone {
+  border: 2px dashed var(--border-primary);
+  border-radius: var(--radius-md);
+  padding: 32px;
+  text-align: center;
+  margin-bottom: 16px;
+  transition: all 0.2s;
+  cursor: pointer;
+}
+
+.drop-zone.drag-over {
+  border-color: var(--accent);
+  background: var(--bg-drop-zone);
+}
+
+.drop-zone .drop-icon {
+  font-size: 32px;
+  margin-bottom: 8px;
+  opacity: 0.5;
+}
+
+.drop-zone .drop-text {
+  font-size: 14px;
+  color: var(--text-secondary);
+  margin-bottom: 4px;
+}
+
+.drop-zone .drop-hint {
+  font-size: 12px;
+  color: var(--text-muted);
+}
+
+.or-divider {
+  text-align: center;
+  color: var(--text-muted);
+  font-size: 12px;
+  margin: 12px 0;
+  position: relative;
+}
+
+.or-divider::before, .or-divider::after {
+  content: '';
+  position: absolute;
+  top: 50%;
+  width: 40%;
+  height: 1px;
+  background: var(--border-primary);
+}
+.or-divider::before { left: 0; }
+.or-divider::after { right: 0; }
+
+.paste-area {
+  width: 100%;
+  min-height: 200px;
+  border: 1px solid var(--border-primary);
+  border-radius: var(--radius-md);
+  padding: 12px;
+  font-family: var(--font-mono);
+  font-size: 13px;
+  color: var(--text-primary);
+  background: var(--bg-primary);
+  resize: vertical;
+  outline: none;
+  line-height: 1.5;
+}
+
+.paste-area:focus {
+  border-color: var(--accent);
+}
+
+.modal-footer {
+  padding: 12px 20px;
+  border-top: 1px solid var(--border-primary);
+  display: flex;
+  justify-content: flex-end;
+  gap: 8px;
+}
+
+/* ===== Return to Position ===== */
+.return-btn {
+  position: fixed;
+  bottom: 20px;
+  left: 50%;
+  transform: translateX(-50%) translateY(60px);
+  background: var(--accent);
+  color: white;
+  border: none;
+  padding: 8px 16px;
+  border-radius: 20px;
+  font-size: 13px;
+  font-family: var(--font-sans);
+  cursor: pointer;
+  box-shadow: var(--shadow-md);
+  transition: transform 0.3s, opacity 0.3s;
+  opacity: 0;
+  pointer-events: none;
+  z-index: 100;
+}
+
+.return-btn.visible {
+  transform: translateX(-50%) translateY(0);
+  opacity: 1;
+  pointer-events: auto;
+}
+
+/* ===== Empty State ===== */
+.empty-state {
+  display: flex;
+  flex-direction: column;
+  align-items: center;
+  justify-content: center;
+  height: 100%;
+  color: var(--text-muted);
+  text-align: center;
+  padding: 40px;
+}
+
+.empty-state .empty-icon {
+  font-size: 48px;
+  margin-bottom: 16px;
+  opacity: 0.4;
+}
+
+.empty-state h2 {
+  font-size: 18px;
+  font-weight: 600;
+  color: var(--text-secondary);
+  margin-bottom: 8px;
+}
+
+.empty-state p {
+  font-size: 14px;
+  max-width: 300px;
+  line-height: 1.5;
+}
+
+/* ===== File input ===== */
+.file-input-wrapper {
+  display: flex;
+  gap: 8px;
+  margin-bottom: 12px;
+}
+
+.file-input-wrapper input[type="file"] {
+  display: none;
+}
+
+.file-input-btn {
+  padding: 8px 16px;
+  border: 1px solid var(--border-primary);
+  border-radius: var(--radius-sm);
+  background: var(--bg-primary);
+  color: var(--text-secondary);
+  font-size: 13px;
+  font-family: var(--font-sans);
+  cursor: pointer;
+}
+
+.file-input-btn:hover {
+  border-color: var(--accent);
+  color: var(--accent);
+}
+
+.file-name-display {
+  display: flex;
+  align-items: center;
+  font-size: 13px;
+  color: var(--text-secondary);
+}
+
+/* ===== Scrollbar ===== */
+::-webkit-scrollbar { width: 6px; }
+::-webkit-scrollbar-track { background: transparent; }
+::-webkit-scrollbar-thumb { background: var(--border-primary); border-radius: 3px; }
+::-webkit-scrollbar-thumb:hover { background: var(--text-muted); }
+
+/* ===== Responsive ===== */
+@media (max-width: 1100px) {
+  .nav-pane { width: 180px; }
+  .sidebar-pane { width: 280px; }
+  .content-pane { padding: 24px 20px 120px; }
+}
+
+@media (max-width: 900px) {
+  .nav-pane { display: none; }
+  .sidebar-pane { width: 280px; }
+  .content-pane { padding: 24px 20px 120px; }
+}
+
+@media (max-width: 700px) {
+  .sidebar-pane { display: none; }
+}
+</style>
+</head>
+<body>
+
+<div id="progress-bar"></div>
+
+<header>
+  <h1>
+    <span class="logo">M</span>
+    Markdown Reviewer
+  </h1>
+  <div class="header-actions">
+    <button class="header-btn" id="btn-new" title="Load new content">New</button>
+    <button class="header-btn" id="btn-export" title="Export annotations as JSON">Export</button>
+    <button class="header-btn" id="btn-theme" title="Toggle theme">Light</button>
+  </div>
+</header>
+
+<div class="app-layout">
+  <!-- Left: Navigation (ToC) -->
+  <div class="nav-pane" id="nav-pane" style="display:none">
+    <div class="toc-container" id="toc-container">
+      <div class="toc-header" id="toc-header">
+        <h3>Table of Contents</h3>
+        <span class="toc-toggle">&#9660;</span>
+      </div>
+      <ul class="toc-list" id="toc-list"></ul>
+    </div>
+  </div>
+
+  <!-- Center: Content -->
+  <div class="content-pane" id="content-pane">
+    <div class="content-inner" id="content-inner">
+      <div class="empty-state" id="empty-state">
+        <div class="empty-icon">&#9997;</div>
+        <h2>No content loaded</h2>
+        <p>Paste markdown text or drop an .md file to start reviewing.</p>
+        <button class="header-btn primary" id="btn-load" style="margin-top:16px">Load Content</button>
+      </div>
+    </div>
+  </div>
+
+  <!-- Right: Sidebar (Annotations + Combined Reply) -->
+  <div class="sidebar-pane" id="sidebar-pane">
+    <!-- Annotations -->
+    <div class="annotations-panel" id="annotations-panel">
+      <h3>
+        Annotations
+        <span class="annotation-count" id="annotation-count" style="display:none">0</span>
+      </h3>
+      <div id="annotations-list">
+        <div class="no-annotations" id="no-annotations">Click a paragraph to annotate</div>
+      </div>
+    </div>
+
+    <!-- Combined Reply (collapsible) -->
+    <div class="combined-reply-section" id="reply-section" style="display:none">
+      <div class="reply-header" id="reply-header">
+        <h3>
+          Combined Reply
+          <span class="annotation-count" id="reply-count">0</span>
+        </h3>
+        <span class="reply-toggle">&#9660;</span>
+      </div>
+      <div class="reply-content" id="reply-content">
+        <div class="combined-reply-text" id="combined-reply"></div>
+        <div class="reply-actions">
+          <button class="header-btn primary" id="btn-copy-reply">Copy</button>
+        </div>
+      </div>
+    </div>
+  </div>
+</div>
+
+<!-- Return to position -->
+<button class="return-btn" id="return-btn">&#8593; Return to position</button>
+
+<!-- Input Modal -->
+<div class="modal-overlay hidden" id="modal-overlay">
+  <div class="modal">
+    <div class="modal-header">
+      <h2>Load Markdown Content</h2>
+      <button class="header-btn" id="modal-close" style="border:none;padding:4px 8px;font-size:18px">&times;</button>
+    </div>
+    <div class="modal-body">
+      <!-- Drop zone -->
+      <div class="drop-zone" id="drop-zone">
+        <div class="drop-icon">&#128196;</div>
+        <div class="drop-text">Drop a .md file here</div>
+        <div class="drop-hint">or click to browse</div>
+      </div>
+
+      <div class="file-input-wrapper">
+        <input type="file" id="file-input" accept=".md,.txt,.markdown">
+        <button class="file-input-btn" id="file-input-btn">Choose File</button>
+        <span class="file-name-display" id="file-name-display"></span>
+      </div>
+
+      <div class="or-divider">or paste below</div>
+
+      <textarea class="paste-area" id="paste-area" placeholder="Paste markdown content here..."></textarea>
+    </div>
+    <div class="modal-footer">
+      <button class="header-btn" id="modal-cancel">Cancel</button>
+      <button class="header-btn primary" id="modal-load">Load</button>
+    </div>
+  </div>
+</div>
+
+<script>
+(function() {
+  'use strict';
+
+  // ===== State =====
+  let annotations = {}; // blockId -> { text, headingContext, preview }
+  let blocks = [];       // [{ id, isHeading, headingText, headingLevel, parentHeading, parentHeadingId, preview, el }]
+  let activeBlockId = null;
+  let savedScrollPos = null;
+  let rawMarkdown = '';
+  let currentTheme = 'light';
+
+  // ===== DOM refs =====
+  const $ = id => document.getElementById(id);
+  const navPane = $('nav-pane');
+  const contentPane = $('content-pane');
+  const contentInner = $('content-inner');
+  const emptyState = $('empty-state');
+  const tocContainer = $('toc-container');
+  const tocHeader = $('toc-header');
+  const tocList = $('toc-list');
+  const annotationsPanel = $('annotations-panel');
+  const annotationsList = $('annotations-list');
+  const annotationCount = $('annotation-count');
+  const noAnnotations = $('no-annotations');
+  const replySection = $('reply-section');
+  const replyHeader = $('reply-header');
+  const replyCount = $('reply-count');
+  const combinedReply = $('combined-reply');
+  const returnBtn = $('return-btn');
+  const progressBar = $('progress-bar');
+  const modalOverlay = $('modal-overlay');
+  const dropZone = $('drop-zone');
+  const pasteArea = $('paste-area');
+  const fileInput = $('file-input');
+  const fileNameDisplay = $('file-name-display');
+  const btnTheme = $('btn-theme');
+
+  // ===== marked.js config =====
+  marked.setOptions({
+    gfm: true,
+    breaks: false,
+    highlight: function(code, lang) {
+      if (lang && hljs.getLanguage(lang)) {
+        try { return hljs.highlight(code, { language: lang }).value; }
+        catch(e) {}
+      }
+      try { return hljs.highlightAuto(code).value; }
+      catch(e) {}
+      return code;
+    }
+  });
+
+  // ===== Theme =====
+  function detectSystemTheme() {
+    return window.matchMedia('(prefers-color-scheme: dark)').matches ? 'dark' : 'light';
+  }
+
+  function setTheme(theme) {
+    currentTheme = theme;
+    document.documentElement.setAttribute('data-theme', theme);
+    btnTheme.textContent = theme === 'dark' ? 'Dark' : 'Light';
+
+    const hljsLight = document.getElementById('hljs-light');
+    const hljsDark = document.getElementById('hljs-dark');
+    if (theme === 'dark') {
+      hljsLight.disabled = true;
+      hljsDark.disabled = false;
+    } else {
+      hljsLight.disabled = false;
+      hljsDark.disabled = true;
+    }
+  }
+
+  // Init theme from system preference
+  setTheme(detectSystemTheme());
+  window.matchMedia('(prefers-color-scheme: dark)').addEventListener('change', e => {
+    setTheme(e.matches ? 'dark' : 'light');
+  });
+
+  btnTheme.addEventListener('click', () => {
+    setTheme(currentTheme === 'dark' ? 'light' : 'dark');
+  });
+
+  // ===== Render Content (block-level splitting) =====
+  function renderContent(md) {
+    rawMarkdown = md;
+    annotations = {};
+    activeBlockId = null;
+    savedScrollPos = null;
+    blocks = [];
+
+    // Parse markdown to HTML
+    const html = marked.parse(md);
+    const temp = document.createElement('div');
+    temp.innerHTML = html;
+
+    // Clear content
+    contentInner.innerHTML = '';
+    emptyState.style.display = 'none';
+
+    let currentHeading = '';
+    let currentHeadingId = null;
+    let blockIndex = 0;
+
+    Array.from(temp.childNodes).forEach(child => {
+      // Skip empty text nodes
+      if (child.nodeType === 3) {
+        if (child.textContent.trim()) {
+          // Bare text node — wrap in a paragraph
+          const p = document.createElement('p');
+          p.textContent = child.textContent;
+          child = p;
+        } else {
+          return;
+        }
+      }
+      if (child.nodeType !== 1) return;
+
+      const isHeading = /^H[1-6]$/.test(child.tagName);
+      if (isHeading) {
+        currentHeading = child.textContent.trim();
+      }
+
+      // Render <hr> directly without a block wrapper
+      if (child.tagName === 'HR') {
+        contentInner.appendChild(child.cloneNode(true));
+        return;
+      }
+
+      const id = 'block-' + blockIndex++;
+      const preview = child.textContent.trim().slice(0, 80);
+      const headingCtx = currentHeading || 'Introduction';
+
+      const div = document.createElement('div');
+      div.className = 'block';
+      div.setAttribute('data-block-id', id);
+      div.appendChild(child.cloneNode(true));
+
+      // Give heading elements an ID for ToC scroll targeting
+      if (isHeading) {
+        currentHeadingId = id;
+        const heading = div.querySelector('h1, h2, h3, h4, h5, h6');
+        if (heading) heading.id = id;
+      }
+
+      // Capture the heading ID in a block-scoped variable for the closure
+      const parentHdgId = currentHeadingId;
+
+      div.addEventListener('click', (e) => {
+        if (e.target.closest('a, button, textarea, input')) return;
+        toggleAnnotationCard(id, headingCtx, preview, div);
+      });
+
+      contentInner.appendChild(div);
+
+      blocks.push({
+        id,
+        isHeading,
+        headingText: isHeading ? child.textContent.trim() : null,
+        headingLevel: isHeading ? parseInt(child.tagName[1]) : 0,
+        parentHeading: headingCtx,
+        parentHeadingId: parentHdgId,
+        preview,
+        el: div
+      });
+    });
+
+    // Re-highlight code blocks
+    contentInner.querySelectorAll('pre code').forEach(block => {
+      if (!block.classList.contains('hljs')) {
+        hljs.highlightElement(block);
+      }
+    });
+
+    // Show the nav pane and build ToC
+    navPane.style.display = '';
+    buildToC();
+    setupScrollSync();
+    updateAnnotationsPanel();
+    contentPane.scrollTop = 0;
+  }
+
+  // ===== Table of Contents =====
+  function buildToC() {
+    tocList.innerHTML = '';
+    const headingBlocks = blocks.filter(b => b.isHeading && b.headingLevel <= 4);
+
+    if (headingBlocks.length === 0) {
+      tocContainer.style.display = 'none';
+      return;
+    }
+
+    tocContainer.style.display = '';
+    const minLevel = Math.min(...headingBlocks.map(b => b.headingLevel));
+
+    headingBlocks.forEach(blk => {
+      const li = document.createElement('li');
+      const a = document.createElement('a');
+      a.href = '#' + blk.id;
+      a.textContent = blk.headingText;
+      a.setAttribute('data-toc-block', blk.id);
+      a.style.setProperty('--indent', blk.headingLevel - minLevel);
+
+      a.addEventListener('click', (e) => {
+        e.preventDefault();
+        savedScrollPos = contentPane.scrollTop;
+        const target = contentInner.querySelector(`[data-block-id="${blk.id}"]`);
+        if (target) {
+          target.scrollIntoView({ behavior: 'smooth', block: 'start' });
+          showReturnBtn();
+        }
+      });
+
+      li.appendChild(a);
+      tocList.appendChild(li);
+    });
+  }
+
+  // ===== ToC Collapse =====
+  tocHeader.addEventListener('click', () => {
+    tocContainer.classList.toggle('collapsed');
+  });
+
+  // ===== Combined Reply Collapse =====
+  replyHeader.addEventListener('click', () => {
+    replySection.classList.toggle('collapsed');
+  });
+
+  // ===== Scroll Sync =====
+  let observer = null;
+
+  function setupScrollSync() {
+    if (observer) observer.disconnect();
+
+    observer = new IntersectionObserver((entries) => {
+      let topEntry = null;
+      entries.forEach(entry => {
+        if (entry.isIntersecting) {
+          if (!topEntry || entry.boundingClientRect.top < topEntry.boundingClientRect.top) {
+            topEntry = entry;
+          }
+        }
+      });
+
+      if (topEntry) {
+        const blockId = topEntry.target.getAttribute('data-block-id');
+        // Find the heading this block belongs to
+        const blk = blocks.find(b => b.id === blockId);
+        if (blk && blk.parentHeadingId) {
+          highlightToCEntry(blk.parentHeadingId);
+        }
+      }
+    }, {
+      root: contentPane,
+      rootMargin: '-10% 0px -80% 0px',
+      threshold: 0
+    });
+
+    blocks.forEach(blk => observer.observe(blk.el));
+  }
+
+  function highlightToCEntry(headingBlockId) {
+    tocList.querySelectorAll('a').forEach(a => a.classList.remove('active'));
+    const active = tocList.querySelector(`a[data-toc-block="${headingBlockId}"]`);
+    if (active) {
+      active.classList.add('active');
+      active.scrollIntoView({ block: 'nearest', behavior: 'smooth' });
+    }
+  }
+
+  // ===== Progress Bar =====
+  contentPane.addEventListener('scroll', () => {
+    const scrollTop = contentPane.scrollTop;
+    const scrollHeight = contentPane.scrollHeight - contentPane.clientHeight;
+    const pct = scrollHeight > 0 ? (scrollTop / scrollHeight) * 100 : 0;
+    progressBar.style.width = pct + '%';
+  });
+
+  // ===== Return to Position =====
+  function showReturnBtn() {
+    if (savedScrollPos !== null) {
+      returnBtn.classList.add('visible');
+    }
+  }
+
+  returnBtn.addEventListener('click', () => {
+    if (savedScrollPos !== null) {
+      contentPane.scrollTo({ top: savedScrollPos, behavior: 'smooth' });
+      savedScrollPos = null;
+      returnBtn.classList.remove('visible');
+    }
+  });
+
+  // ===== Annotation Card =====
+  function toggleAnnotationCard(blockId, headingContext, preview, blockEl) {
+    // Close existing card
+    const existing = contentInner.querySelector('.annotation-card');
+    if (existing) {
+      const existingBlock = existing.closest('.block');
+      if (existingBlock) existingBlock.classList.remove('active');
+      existing.remove();
+      if (existing.getAttribute('data-block-id') === blockId) {
+        activeBlockId = null;
+        return;
+      }
+    }
+
+    activeBlockId = blockId;
+    blockEl.classList.add('active');
+
+    const card = document.createElement('div');
+    card.className = 'annotation-card';
+    card.setAttribute('data-block-id', blockId);
+
+    const existingText = annotations[blockId] ? annotations[blockId].text : '';
+
+    card.innerHTML = `
+      <textarea placeholder="Add your annotation...">${existingText}</textarea>
+      <div class="card-actions">
+        <button class="header-btn" data-action="cancel">Cancel</button>
+        <button class="header-btn primary" data-action="save">Save</button>
+      </div>
+      <div class="card-hint">Cmd+Enter to save &middot; Escape to cancel</div>
+    `;
+
+    blockEl.appendChild(card);
+
+    const textarea = card.querySelector('textarea');
+    textarea.focus();
+
+    // Keyboard shortcuts
+    textarea.addEventListener('keydown', (e) => {
+      if ((e.metaKey || e.ctrlKey) && e.key === 'Enter') {
+        e.preventDefault();
+        saveAnnotation(blockId, headingContext, preview, textarea.value, card, blockEl);
+      }
+      if (e.key === 'Escape') {
+        e.preventDefault();
+        closeAnnotationCard(card, blockEl);
+      }
+    });
+
+    // Button handlers
+    card.querySelector('[data-action="cancel"]').addEventListener('click', (e) => {
+      e.stopPropagation();
+      closeAnnotationCard(card, blockEl);
+    });
+
+    card.querySelector('[data-action="save"]').addEventListener('click', (e) => {
+      e.stopPropagation();
+      saveAnnotation(blockId, headingContext, preview, textarea.value, card, blockEl);
+    });
+
+    // Stop clicks inside card from triggering block click
+    card.addEventListener('click', e => e.stopPropagation());
+  }
+
+  function saveAnnotation(blockId, headingContext, preview, text, card, blockEl) {
+    text = text.trim();
+    if (text) {
+      annotations[blockId] = { text, headingContext, preview };
+      blockEl.classList.add('has-annotation');
+    } else {
+      delete annotations[blockId];
+      blockEl.classList.remove('has-annotation');
+    }
+    closeAnnotationCard(card, blockEl);
+    updateAnnotationsPanel();
+    updateCombinedReply();
+  }
+
+  function closeAnnotationCard(card, blockEl) {
+    blockEl.classList.remove('active');
+    card.remove();
+    activeBlockId = null;
+  }
+
+  // ===== Annotations Panel =====
+  function updateAnnotationsPanel() {
+    const keys = Object.keys(annotations);
+    const count = keys.length;
+
+    annotationCount.textContent = count;
+    annotationCount.style.display = count > 0 ? '' : 'none';
+    noAnnotations.style.display = count > 0 ? 'none' : '';
+
+    // Clear existing items
+    annotationsList.querySelectorAll('.annotation-item').forEach(el => el.remove());
+
+    // Add items in block order
+    blocks.forEach(blk => {
+      if (!annotations[blk.id]) return;
+      const ann = annotations[blk.id];
+
+      const item = document.createElement('div');
+      item.className = 'annotation-item';
+
+      const previewText = ann.preview.length > 60
+        ? ann.preview.slice(0, 60) + '...'
+        : ann.preview;
+
+      item.innerHTML = `
+        <div class="section-ref">
+          <span>${escapeHtml(ann.headingContext)}</span>
+          <span class="delete-btn" data-block-id="${blk.id}" title="Delete annotation">&times;</span>
+        </div>
+        <div class="block-preview">"${escapeHtml(previewText)}"</div>
+        <div class="comment-text">${escapeHtml(ann.text)}</div>
+      `;
+
+      // Click to jump
+      item.addEventListener('click', (e) => {
+        if (e.target.classList.contains('delete-btn')) return;
+        savedScrollPos = contentPane.scrollTop;
+        blk.el.scrollIntoView({ behavior: 'smooth', block: 'start' });
+        showReturnBtn();
+      });
+
+      // Delete button
+      item.querySelector('.delete-btn').addEventListener('click', (e) => {
+        e.stopPropagation();
+        delete annotations[blk.id];
+        blk.el.classList.remove('has-annotation');
+        updateAnnotationsPanel();
+        updateCombinedReply();
+      });
+
+      annotationsList.appendChild(item);
+    });
+  }
+
+  // ===== Combined Reply =====
+  function updateCombinedReply() {
+    const keys = Object.keys(annotations);
+    if (keys.length === 0) {
+      replySection.style.display = 'none';
+      return;
+    }
+
+    replySection.style.display = '';
+    replyCount.textContent = keys.length;
+
+    // Group annotations by heading context
+    const groups = [];
+    let currentGroup = null;
+
+    blocks.forEach(blk => {
+      if (!annotations[blk.id]) return;
+      const ann = annotations[blk.id];
+      const heading = ann.headingContext;
+
+      if (!currentGroup || currentGroup.heading !== heading) {
+        currentGroup = { heading, items: [] };
+        groups.push(currentGroup);
+      }
+      currentGroup.items.push(ann);
+    });
+
+    const lines = [];
+    groups.forEach((group, i) => {
+      if (i > 0) lines.push('');
+      lines.push(`**${group.heading}:**`);
+      group.items.forEach(ann => {
+        const shortPreview = ann.preview.length > 50
+          ? ann.preview.slice(0, 50) + '...'
+          : ann.preview;
+        lines.push(`> "${shortPreview}"`);
+        lines.push(ann.text);
+        lines.push('');
+      });
+    });
+
+    combinedReply.textContent = lines.join('\n').trim();
+  }
+
+  $('btn-copy-reply').addEventListener('click', () => {
+    const text = combinedReply.textContent;
+    navigator.clipboard.writeText(text).then(() => {
+      const btn = $('btn-copy-reply');
+      btn.textContent = 'Copied!';
+      setTimeout(() => { btn.textContent = 'Copy'; }, 1500);
+    });
+  });
+
+  // ===== Export =====
+  $('btn-export').addEventListener('click', () => {
+    const data = {
+      exportedAt: new Date().toISOString(),
+      source: rawMarkdown.slice(0, 100) + (rawMarkdown.length > 100 ? '...' : ''),
+      annotations: Object.entries(annotations).map(([id, ann]) => ({
+        blockId: id,
+        headingContext: ann.headingContext,
+        preview: ann.preview,
+        comment: ann.text
+      }))
+    };
+
+    const blob = new Blob([JSON.stringify(data, null, 2)], { type: 'application/json' });
+    const url = URL.createObjectURL(blob);
+    const a = document.createElement('a');
+    a.href = url;
+    a.download = 'annotations-' + new Date().toISOString().slice(0, 10) + '.json';
+    a.click();
+    URL.revokeObjectURL(url);
+  });
+
+  // ===== Modal =====
+  function showModal() {
+    pasteArea.value = '';
+    fileInput.value = '';
+    fileNameDisplay.textContent = '';
+    modalOverlay.classList.remove('hidden');
+    pasteArea.focus();
+  }
+
+  function hideModal() {
+    modalOverlay.classList.add('hidden');
+  }
+
+  $('btn-load').addEventListener('click', showModal);
+  $('btn-new').addEventListener('click', showModal);
+  $('modal-close').addEventListener('click', hideModal);
+  $('modal-cancel').addEventListener('click', hideModal);
+
+  modalOverlay.addEventListener('click', (e) => {
+    if (e.target === modalOverlay) hideModal();
+  });
+
+  // Load button
+  $('modal-load').addEventListener('click', () => {
+    const text = pasteArea.value.trim();
+    if (text) {
+      renderContent(text);
+      hideModal();
+    }
+  });
+
+  // ===== File Drop (on modal drop zone) =====
+  function handleFileDrop(file) {
+    if (!file) return;
+    fileNameDisplay.textContent = file.name;
+    const reader = new FileReader();
+    reader.onload = (e) => {
+      const content = e.target.result;
+      renderContent(content);
+      hideModal();
+    };
+    reader.readAsText(file);
+  }
+
+  dropZone.addEventListener('dragover', (e) => {
+    e.preventDefault();
+    dropZone.classList.add('drag-over');
+  });
+
+  dropZone.addEventListener('dragleave', () => {
+    dropZone.classList.remove('drag-over');
+  });
+
+  dropZone.addEventListener('drop', (e) => {
+    e.preventDefault();
+    dropZone.classList.remove('drag-over');
+    const file = e.dataTransfer.files[0];
+    handleFileDrop(file);
+  });
+
+  dropZone.addEventListener('click', () => {
+    fileInput.click();
+  });
+
+  $('file-input-btn').addEventListener('click', () => {
+    fileInput.click();
+  });
+
+  fileInput.addEventListener('change', () => {
+    const file = fileInput.files[0];
+    handleFileDrop(file);
+  });
+
+  // ===== Page-level drop (when no modal open) =====
+  document.body.addEventListener('dragover', (e) => {
+    e.preventDefault();
+    // If modal is hidden, show it
+    if (modalOverlay.classList.contains('hidden')) {
+      showModal();
+    }
+    dropZone.classList.add('drag-over');
+  });
+
+  document.body.addEventListener('drop', (e) => {
+    e.preventDefault();
+    dropZone.classList.remove('drag-over');
+    const file = e.dataTransfer.files[0];
+    if (file) handleFileDrop(file);
+  });
+
+  // ===== Keyboard shortcut: Escape closes modal =====
+  document.addEventListener('keydown', (e) => {
+    if (e.key === 'Escape') {
+      if (!modalOverlay.classList.contains('hidden')) {
+        hideModal();
+      }
+    }
+  });
+
+  // ===== Utility =====
+  function escapeHtml(str) {
+    const div = document.createElement('div');
+    div.textContent = str;
+    return div.innerHTML;
+  }
+
+})();
+</script>
+
+</body>
+</html>
